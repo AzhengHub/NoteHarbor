@@ -101,11 +101,14 @@
     }, { rootMargin: '-80px 0px -70% 0px' });
     sections.forEach(section => observer.observe(section));
   }
-  // Keep sidebar sections open across page loads; the server only opens the
-  // current path, so without this every navigation collapses the rest.
+  // Keep expanded sections when following site links in this tab.
+  const fromSite = document.referrer.startsWith(location.origin + '/');
+  const isReload = performance.getEntriesByType('navigation')[0]?.type === 'reload';
   const NAV_KEY = 'noteharbor-nav-open';
   let navState = {};
-  try { navState = JSON.parse(localStorage.getItem(NAV_KEY) || '{}') || {}; } catch (_) {}
+  if (fromSite && !isReload) {
+    try { navState = JSON.parse(sessionStorage.getItem(NAV_KEY) || '{}') || {}; } catch (_) {}
+  }
   const navGroups = [...document.querySelectorAll('.nav-group[data-nav-key]')];
   for (const group of navGroups) {
     const key = group.dataset.navKey;
@@ -116,10 +119,10 @@
     navState[key] = group.open;
     group.addEventListener('toggle', () => {
       navState[key] = group.open;
-      try { localStorage.setItem(NAV_KEY, JSON.stringify(navState)); } catch (_) {}
+      try { sessionStorage.setItem(NAV_KEY, JSON.stringify(navState)); } catch (_) {}
     });
   }
-  try { localStorage.setItem(NAV_KEY, JSON.stringify(navState)); } catch (_) {}
+  try { sessionStorage.setItem(NAV_KEY, JSON.stringify(navState)); } catch (_) {}
   // Bring the current page's nav entry into view, so deep sections do not leave
   // the reader staring at the top of a long sidebar after every click.
   const activeLink = sidebar && sidebar.querySelector('.nav-link.is-active');
